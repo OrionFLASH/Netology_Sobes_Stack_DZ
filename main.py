@@ -131,9 +131,63 @@ class EmailManager:
     Класс для работы с электронной почтой через Gmail.
 
     Обеспечивает отправку и получение писем с соблюдением стандарта PEP8.
+    
+    РЕФАКТОРИНГ ДО/ПОСЛЕ:
+    
+    ДО (исходный код с ошибками):
+    =============================
+    import email
+    import smtplib
+    import imaplib
+    from email.MIMEText import MIMEText          # ОШИБКА: неправильный импорт
+    from email.MIMEMultipart import MIMEMultipart # ОШИБКА: неправильный импорт
+    
+    GMAIL_SMTP = "smtp.gmail.com"                # Глобальные константы
+    GMAIL_IMAP = "imap.gmail.com"
+    
+    l = 'login@gmail.com'                        # ОШИБКА: не по PEP8 (одна буква)
+    passwORD = 'qwerty'                          # ОШИБКА: не по PEP8 (смешанный регистр)
+    subject = 'Subject'                          # Захардкоженные значения
+    recipients = ['vasya@email.com', 'petya@email.com']
+    message = 'Message'
+    header = None
+    
+    #send message
+    msg = MIMEMultipart()
+    msg['From'] = l                              # Использование переменной l
+    msg['To'] = ', '.join(recipients)
+    msg['Subject'] = subject
+    msg.attach(MIMEText(message))
+    
+    ms = smtplib.SMTP(GMAIL_SMTP, 587)          # ОШИБКА: неправильный вызов sendmail
+    ms.ehlo()
+    ms.starttls()
+    ms.ehlo()
+    ms.login(l, passwORD)                        # Использование переменной l
+    ms.sendmail(l,                               # ОШИБКА: неправильные аргументы
+    ms, msg.as_string())                         # ОШИБКА: ms вместо recipients!
+    
+    ms.quit()
+    
+    #recieve
+    mail = imaplib.IMAP4_SSL(GMAIL_IMAP)
+    mail.login(l, passwORD)                      # Использование переменной l
+    mail.list()
+    mail.select("inbox")
+    criterion = '(HEADER Subject "%s")' % header if header else 'ALL'  # ОШИБКА: устаревший % форматирование
+    result, data = mail.uid('search', None, criterion)
+    assert data[0], 'There are no letters with current header'  # ОШИБКА: assert вместо try/except
+    latest_email_uid = data[0].split()[-1]
+    result, data = mail.uid('fetch', latest_email_uid, '(RFC822)')
+    raw_email = data[0][1]
+    email_message = email.message_from_string(raw_email)  # ОШИБКА: устаревший метод
+    mail.logout()
+    
+    ПОСЛЕ (отрефакторенный код):
+    ===========================
     """
 
-    # Константы для Gmail серверов
+    # Константы для Gmail серверов (вынесены в класс)
     GMAIL_SMTP = "smtp.gmail.com"
     GMAIL_IMAP = "imap.gmail.com"
     SMTP_PORT = 587
@@ -146,8 +200,8 @@ class EmailManager:
             login (str): Логин (email) для входа в Gmail
             password (str): Пароль для входа в Gmail
         """
-        self.login = login
-        self.password = password
+        self.login = login      # Вместо глобальной переменной l
+        self.password = password # Вместо глобальной переменной passwORD
 
     def send_email(self, recipients, subject, message):
         """
@@ -177,7 +231,7 @@ class EmailManager:
 
             # Авторизуемся и отправляем письмо
             server.login(self.login, self.password)
-            server.sendmail(self.login, recipients, msg.as_string())
+            server.sendmail(self.login, recipients, msg.as_string())  # ИСПРАВЛЕНО: правильные аргументы
             server.quit()
 
             return True
@@ -204,13 +258,13 @@ class EmailManager:
             mail.select("inbox")  # Выбираем папку "Входящие"
 
             # Формируем критерий поиска
-            criterion = ('(HEADER Subject "{}")'.format(header)
+            criterion = ('(HEADER Subject "{}")'.format(header)  # ИСПРАВЛЕНО: .format() вместо %
                          if header else 'ALL')
 
             # Ищем письма по критерию
             result, data = mail.uid('search', None, criterion)
 
-            if not data[0]:
+            if not data[0]:  # ИСПРАВЛЕНО: try/except вместо assert
                 print('Нет писем с указанным заголовком')
                 return None
 
@@ -222,7 +276,7 @@ class EmailManager:
             raw_email = data[0][1]
 
             # Парсим письмо
-            email_message = email.message_from_bytes(raw_email)
+            email_message = email.message_from_bytes(raw_email)  # ИСПРАВЛЕНО: message_from_bytes вместо message_from_string
 
             mail.logout()
             return email_message
