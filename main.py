@@ -185,6 +185,66 @@ class EmailManager:
     
     ПОСЛЕ (отрефакторенный код):
     ===========================
+    
+    ДЕТАЛЬНЫЙ СПИСОК ИСПРАВЛЕНИЙ:
+    =============================
+    1. ИМПОРТЫ:
+       ДО:  from email.MIMEText import MIMEText
+       ПОСЛЕ: from email.mime.text import MIMEText
+       ПРИЧИНА: Неправильный путь импорта (MIMEText вместо mime.text)
+    
+    2. ПЕРЕМЕННЫЕ (PEP8):
+       ДО:  l = 'login@gmail.com'
+       ПОСЛЕ: self.login = login
+       ПРИЧИНА: Одна буква не соответствует PEP8, должна быть snake_case
+       
+       ДО:  passwORD = 'qwerty'
+       ПОСЛЕ: self.password = password
+       ПРИЧИНА: Смешанный регистр не соответствует PEP8
+    
+    3. КРИТИЧЕСКАЯ ОШИБКА В SENDMAIL:
+       ДО:  ms.sendmail(l, ms, msg.as_string())
+       ПОСЛЕ: server.sendmail(self.login, recipients, msg.as_string())
+       ПРИЧИНА: Неправильные аргументы! Второй аргумент должен быть recipients, а не ms
+    
+    4. ЗАХАРДКОЖЕННЫЕ ЗНАЧЕНИЯ:
+       ДО:  subject = 'Subject' (глобальная переменная)
+       ПОСЛЕ: def send_email(self, recipients, subject, message) (параметр метода)
+       ПРИЧИНА: Все значения должны быть параметрами методов, а не константами
+    
+    5. УСТАРЕВШИЕ МЕТОДЫ:
+       ДО:  email.message_from_string(raw_email)
+       ПОСЛЕ: email.message_from_bytes(raw_email)
+       ПРИЧИНА: message_from_string устарел, нужно использовать message_from_bytes
+       
+       ДО:  '(HEADER Subject "%s")' % header
+       ПОСЛЕ: '(HEADER Subject "{}")'.format(header)
+       ПРИЧИНА: % форматирование устарело, рекомендуется .format() или f-strings
+    
+    6. ОБРАБОТКА ОШИБОК:
+       ДО:  assert data[0], 'There are no letters with current header'
+       ПОСЛЕ: if not data[0]: return None (в try/except блоке)
+       ПРИЧИНА: assert не подходит для обработки пользовательских ошибок
+    
+    7. СТРУКТУРА КОДА:
+       ДО:  Весь код в глобальной области
+       ПОСЛЕ: Класс EmailManager с методами send_email() и receive_email()
+       ПРИЧИНА: Инкапсуляция, переиспользование, соответствие ООП принципам
+    
+    8. ДОКУМЕНТАЦИЯ:
+       ДО:  Отсутствует
+       ПОСЛЕ: Docstring для всех методов с описанием параметров и возвращаемых значений
+       ПРИЧИНА: Улучшение читаемости и понимания кода
+    
+    9. КОНСТАНТЫ:
+       ДО:  GMAIL_SMTP = "smtp.gmail.com" (глобальные)
+       ПОСЛЕ: self.GMAIL_SMTP = "smtp.gmail.com" (атрибуты класса)
+       ПРИЧИНА: Инкапсуляция констант внутри класса
+    
+    10. ИМЕНОВАНИЕ ПЕРЕМЕННЫХ:
+        ДО:  ms = smtplib.SMTP(...)
+        ПОСЛЕ: server = smtplib.SMTP(...)
+        ПРИЧИНА: Более описательное имя переменной
     """
 
     # Константы для Gmail серверов (вынесены в класс)
